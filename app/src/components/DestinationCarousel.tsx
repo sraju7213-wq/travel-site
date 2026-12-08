@@ -250,7 +250,7 @@ export default function DestinationCarousel({ destinations = DESTINATIONS }: { d
                   src={dest.image}
                   alt={`${dest.name} — ${dest.tagline}`}
                   fill
-                  priority={i === 0}
+                  loading="lazy"
                   sizes="(min-width: 1200px) 1020px, 95vw"
                   className={`object-cover ${
                     dest.imagePosition ?? "object-[center_bottom]"

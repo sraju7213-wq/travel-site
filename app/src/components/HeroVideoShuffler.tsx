@@ -249,6 +249,7 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
 
   // Initialize diverse non-repeating shuffled playlist on client mount
   useEffect(() => {
+    let mobileTimer: number | null = null;
     const rafId = window.requestAnimationFrame(() => {
       let lastId: string | undefined;
       try {
@@ -270,9 +271,20 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
       currentIndexRef.current = 0;
       setVideoSrcA(shuffled[0]?.videoUrl || "");
       setVideoSrcB(shuffled.length > 1 ? shuffled[1].videoUrl : shuffled[0]?.videoUrl || "");
-      setVideosReady(true);
+      if (isPhoneRef.current) {
+        // On mobile, defer remote video stream until initial paint + hydration settle
+        const startMobileVideo = () => setVideosReady(true);
+        mobileTimer = window.setTimeout(startMobileVideo, 2200);
+      } else {
+        setVideosReady(true);
+      }
     });
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (mobileTimer !== null) {
+        window.clearTimeout(mobileTimer);
+      }
+    };
   }, [availableVideos]);
 
   const currentVideo = playlist[currentIndex] || availableVideos[0];
@@ -612,10 +624,10 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
       {/* Direct local WebP: already optimised, so skip the /_next/image hop. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={currentVideo?.posterUrl ?? availableVideos[0]?.posterUrl ?? ""}
-        alt={currentVideo?.title ?? availableVideos[0]?.title ?? ""}
+        src={availableVideos[0]?.posterUrl ?? ""}
+        alt={availableVideos[0]?.title ?? ""}
         fetchPriority="high"
-        decoding="async"
+        decoding="sync"
         style={{
           position: "absolute",
           width: "calc(100% + 2px)",
@@ -638,7 +650,7 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           disableRemotePlayback
           onPlaying={() => {
             setIsVideoPlaying(true);

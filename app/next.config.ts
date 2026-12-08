@@ -26,6 +26,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["gsap"],
+    inlineCss: true,
     agentUpgrade: "security",
   },
   turbopack: {

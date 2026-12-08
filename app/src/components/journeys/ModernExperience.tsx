@@ -205,7 +205,7 @@ export default function ModernExperience({ places, journeysByPlace, allPackages 
                 alt=""
                 fill
                 sizes={near ? "100vw" : "32px"}
-                quality={85}
+                quality={75}
                 className="md-hero__bg-img"
                 data-active={index === active}
                 priority={index === 0}

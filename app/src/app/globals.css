@@ -377,27 +377,39 @@
     @apply bg-[var(--color-section-hero)] text-white;
   }
   .section-discover {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 640px;
     @apply bg-[var(--color-section-discover)] text-white;
   }
   .section-destinations {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
     @apply bg-[var(--color-section-destinations)] text-white;
   }
   .section-journeys {
     @apply bg-[var(--color-section-journeys)] text-white;
   }
   .section-experiences {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 680px;
     @apply bg-[var(--color-section-experiences)] text-white;
   }
   .section-pillars {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 640px;
     @apply bg-[var(--color-section-pillars)] text-white;
   }
   .section-signature {
     @apply bg-[var(--color-section-signature)] text-white;
   }
   .section-impact {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 620px;
     @apply bg-[var(--color-section-impact)] text-white;
   }
   .section-cta {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 520px;
     @apply bg-[var(--color-section-cta)] text-white;
   }
   .section-cream {

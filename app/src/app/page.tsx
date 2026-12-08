@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import { draftMode } from "next/headers";
 import PageShell from "@/components/PageShell";
 import HomeVideoExperience from "@/components/HomeVideoExperience";
-import DiscoverSection from "@/components/DiscoverSection";
-import DestinationCarousel from "@/components/DestinationCarousel";
-import ExperienceCarousel from "@/components/ExperienceCarousel";
-import PillarsTabs from "@/components/PillarsTabs";
-import ImpactSection from "@/components/ImpactSection";
-import CtaZoom from "@/components/CtaZoom";
 import HomepageRenderer from "@/components/cms/HomepageRenderer";
 import { getCmsHomepage, getCmsSiteUrl, getPublishedDestinations, getPublishedPackages, getSiteSettings } from "@/lib/cmsDocuments";
 import type { CmsSection } from "@/types/cms";
+
+const DiscoverSection = dynamic(() => import("@/components/DiscoverSection"));
+const DestinationCarousel = dynamic(() => import("@/components/DestinationCarousel"));
+const ExperienceCarousel = dynamic(() => import("@/components/ExperienceCarousel"));
+const PillarsTabs = dynamic(() => import("@/components/PillarsTabs"));
+const ImpactSection = dynamic(() => import("@/components/ImpactSection"));
+const CtaZoom = dynamic(() => import("@/components/CtaZoom"));
 
 export async function generateMetadata(): Promise<Metadata> {
   const { isEnabled: preview } = await draftMode();

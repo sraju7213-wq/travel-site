@@ -10,7 +10,36 @@ interface PageShellProps {
 }
 
 export default async function PageShell({ children, mainClassName }: PageShellProps) {
-  const [settings, packages, destinations, theme] = await Promise.all([getSiteSettings(), getPublishedPackages(), getPublishedDestinations(), getCmsTheme()]);
+  const [settings, rawPackages, rawDestinations, theme] = await Promise.all([
+    getSiteSettings(),
+    getPublishedPackages(),
+    getPublishedDestinations(),
+    getCmsTheme(),
+  ]);
+  const packages = rawPackages.map((pkg) => ({
+    ...pkg,
+    summary: "",
+    shortDescription: undefined,
+    fullDescription: undefined,
+    highlights: [],
+    inclusions: [],
+    exclusions: [],
+    itinerary: [],
+    gallery: undefined,
+    faqs: undefined,
+    importantInformation: undefined,
+    cancellationPolicy: undefined,
+    seo: undefined,
+  }));
+  const destinations = rawDestinations.map((dest) => ({
+    id: dest.id,
+    name: dest.name,
+    slug: dest.slug,
+    shortDescription: dest.shortDescription,
+    tagline: dest.tagline,
+    heroImage: dest.heroImage,
+    image: dest.image,
+  }));
   return (
     <CmsProvider value={{ settings, packages, destinations, theme }}>
       <div className="flex min-h-full flex-col bg-[var(--background)] text-[var(--foreground)] selection:bg-brass selection:text-white">
