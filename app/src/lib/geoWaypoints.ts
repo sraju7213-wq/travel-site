@@ -2,7 +2,8 @@ export type LatLng = [number, number];
 
 /**
  * Known geographic coordinates [lat, lng] for India & Nepal destinations,
- * national parks, valleys, and transit hubs referenced in the brochure.
+ * national parks, valleys, lakes, and passes referenced in the brochure.
+ * Specific places are listed before broader regional fallbacks.
  */
 const PLACE_COORDS: Array<[string, LatLng]> = [
   // Delhi & Golden Triangle
@@ -65,18 +66,47 @@ const PLACE_COORDS: Array<[string, LatLng]> = [
   ["zanskar", [33.489, 76.854]],
   ["rangdum", [34.001, 76.321]],
   ["padum", [33.4659, 76.876]],
+  ["hemis", [33.9125, 77.7025]],
+  ["spituk", [34.1259, 77.5262]],
+  ["zinchen", [34.0725, 77.4489]],
+  ["yurutse", [34.045, 77.386]],
+  ["skiu", [33.9806, 77.2692]],
+  ["markha", [33.8617, 77.4192]],
+  ["tchatchungtse", [33.829, 77.521]],
+  ["nimaling", [33.7917, 77.5719]],
+  ["knogmarula", [33.8167, 77.6286]],
+  ["kongmaru", [33.8167, 77.6286]],
+  ["shang sumdo", [33.8839, 77.6694]],
   ["srinagar", [34.0837, 74.7973]],
   ["dal lake", [34.1106, 74.8683]],
+  ["mughal garden", [34.1244, 74.8728]],
+  ["shikara", [34.1106, 74.8683]],
   ["gulmarg", [34.0484, 74.3805]],
+  ["gondola", [34.0484, 74.3805]],
   ["pahalgam", [34.0161, 75.315]],
+  ["aru", [34.0914, 75.2631]],
+  ["lidderwat", [34.1489, 75.2369]],
+  ["kolahoi", [34.1656, 75.3247]],
+  ["kolohoi", [34.1656, 75.3247]],
+  ["sekiwas", [34.198, 75.268]],
   ["sonamarg", [34.3036, 75.2918]],
+  ["sonmarg", [34.3036, 75.2918]],
+  ["sanmous", [34.3036, 75.2918]],
+  ["nichnai", [34.3292, 75.1742]],
+  ["vishansar", [34.4056, 75.1464]],
+  ["gadsar", [34.4264, 75.0983]],
+  ["gangabal", [34.4317, 74.9225]],
+  ["naranag", [34.3547, 74.9742]],
+  ["sindh valley", [34.2739, 75.0392]],
 
   // West & South India
   ["mumbai", [19.076, 72.8777]],
+  ["bollywood", [19.1646, 72.8856]],
   ["elephanta", [18.9633, 72.9315]],
   ["aurangabad", [19.8762, 75.3433]],
   ["ajanta", [20.5519, 75.7033]],
   ["ellora", [20.0268, 75.1771]],
+  ["panjim", [15.4909, 73.8278]],
   ["goa", [15.2993, 74.124]],
   ["kochi", [9.9312, 76.2673]],
   ["cochin", [9.9312, 76.2673]],
@@ -92,6 +122,7 @@ const PLACE_COORDS: Array<[string, LatLng]> = [
   ["trivandrum", [8.5241, 76.9366]],
   ["thiruvananthapuram", [8.5241, 76.9366]],
   ["kanyakumari", [8.0883, 77.5385]],
+  ["rameshwaram", [9.2876, 79.3129]],
   ["madurai", [9.9252, 78.1198]],
   ["mysore", [12.2958, 76.6394]],
   ["bangalore", [12.9716, 77.5946]],
@@ -109,13 +140,24 @@ const PLACE_COORDS: Array<[string, LatLng]> = [
 
   // Nepal
   ["kathmandu", [27.7172, 85.324]],
-  ["pokhara", [28.2096, 83.9856]],
-  ["chitwan", [27.5291, 84.3542]],
-  ["lumbini", [27.4698, 83.2757]],
+  ["budhanikantha", [27.7785, 85.3621]],
+  ["shivapuri", [27.7989, 85.3861]],
+  ["sivapuri", [27.7989, 85.3861]],
+  ["sundarijal", [27.7689, 85.425]],
+  ["chisapani", [27.8264, 85.4536]],
+  ["borlang bhanjyang", [27.785, 85.475]],
+  ["chowki bhanjyang", [27.76, 85.495]],
   ["nagarkot", [27.7174, 85.5246]],
   ["bhaktapur", [27.671, 85.4298]],
   ["patan", [27.6644, 85.3188]],
   ["dhulikhel", [27.6221, 85.5428]],
+  ["pokhara", [28.2096, 83.9856]],
+  ["chitwan", [27.5291, 84.3542]],
+  ["lumbini", [27.4698, 83.2757]],
+  ["trisuli", [27.8442, 84.7497]],
+  ["phisling", [27.855, 84.666]],
+  ["simaltar", [27.81, 84.59]],
+  ["sinjaruwa", [27.95, 85.05]],
   ["lukla", [27.6872, 86.7314]],
   ["namche", [27.8069, 86.714]],
   ["everest", [27.9881, 86.925]],
@@ -124,7 +166,13 @@ const PLACE_COORDS: Array<[string, LatLng]> = [
   ["jomsom", [28.7805, 83.7239]],
   ["bandipur", [27.9344, 84.4067]],
 
-  // Country fallbacks
+  // Regional & country fallbacks
+  ["kashmir", [34.0837, 74.7973]],
+  ["ladakh", [34.1526, 77.5771]],
+  ["kerala", [9.9312, 76.2673]],
+  ["tamil nadu", [11.1271, 78.6569]],
+  ["rajasthan", [26.9124, 75.7873]],
+  ["himachal", [31.1048, 77.1734]],
   ["nepal", [27.7172, 85.324]],
   ["india", [26.9124, 75.7873]],
 ];

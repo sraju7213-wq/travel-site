@@ -295,7 +295,13 @@ export default function EnquiryForm({
           {/* Dynamic Journey Card */}
           <div className="overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#132325] shadow-xl transition-all duration-300">
             <div className="relative aspect-[16/10] overflow-hidden bg-charcoal">
-              {chosen?.image ? <Image src={chosen.image} alt={chosen.title} fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover transition-transform duration-700 hover:scale-105" /> : null}
+              <Image
+                src={chosen?.image || "/images/misty-mountain-valley.jpg"}
+                alt={chosen?.title ?? "Snow-capped Himalayan peaks above forested valleys in India and Nepal"}
+                fill
+                sizes="(min-width: 1024px) 40vw, 100vw"
+                className="object-cover transition-transform duration-700 hover:scale-105"
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
               <div className="absolute inset-x-5 bottom-4 text-white">
                 <span className="text-[0.65rem] font-display font-semibold uppercase tracking-[0.25em] text-brass block mb-1">

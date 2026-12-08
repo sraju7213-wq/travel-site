@@ -60,20 +60,22 @@ function deriveWaypoints(pkg: TravelPackage): Waypoint[] {
     const rawStops =
       day.stops && day.stops.length > 0
         ? day.stops
-        : (day.title ?? "").split(/\s*[/\u2013\u2014]\s*/).filter(Boolean);
+        : (day.title ?? "").split(/\s*(?:\/|\u2013|\u2014|\s-\s)\s*/).filter(Boolean);
 
     rawStops.forEach((raw, sIdx) => {
       const name = cleanStopName(raw);
-      if (!name) return;
+      if (!name || /^trek$/i.test(name)) return;
       const prev = list[list.length - 1];
       if (prev && prev.name.toLowerCase() === name.toLowerCase()) return;
+      const coords = resolvePlaceCoords(name);
+      if (!coords) return;
       list.push({
         id: `wp-${idx}-${sIdx}`,
         name,
         dayLabel,
         kind: detectActivity(`${day.title ?? ""} ${day.description ?? ""}`),
         description: day.description || day.title,
-        coords: resolvePlaceCoords(name),
+        coords,
       });
     });
   });
@@ -81,18 +83,20 @@ function deriveWaypoints(pkg: TravelPackage): Waypoint[] {
   if (list.length === 0) {
     const regions = pkg.region ?? [];
     (regions.length > 0 ? regions : [pkg.title]).forEach((r, idx) => {
+      const coords = resolvePlaceCoords(r);
+      if (!coords) return;
       list.push({
         id: `region-${idx}`,
         name: r,
         dayLabel: `Point ${idx + 1}`,
         kind: "sightseeing",
         description: `Regional waypoint across ${r}`,
-        coords: resolvePlaceCoords(r),
+        coords,
       });
     });
   }
 
-  return list.slice(0, 12);
+  return list;
 }
 
 export default function RouteMap({ pkg }: RouteMapProps) {
@@ -532,7 +536,7 @@ export default function RouteMap({ pkg }: RouteMapProps) {
         {/* Clickable Leg table */}
         {legs.length > 0 && (
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {legs.slice(0, 8).map((leg, idx) => (
+            {legs.map((leg, idx) => (
               <button
                 key={`${leg.from}-${leg.to}-${idx}`}
                 type="button"
