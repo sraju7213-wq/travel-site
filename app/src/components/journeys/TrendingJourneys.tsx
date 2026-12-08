@@ -42,7 +42,7 @@ export default function TrendingJourneys({ packages }: CoverflowProps) {
                     src={getPackageCardImage(pkg.slug)}
                     alt={pkg.title}
                     fill
-                    sizes="(min-width: 768px) 450px, 80vw"
+                    sizes="(min-width: 641px) 268px, 236px"
                     quality={75}
                     className="object-cover"
                   />
@@ -105,8 +105,9 @@ export default function TrendingJourneys({ packages }: CoverflowProps) {
                     src={getPackageCardImage(pkg.slug)}
                     alt=""
                     fill
-                    sizes="(min-width: 768px) 450px, 80vw"
+                    sizes="(min-width: 641px) 268px, 236px"
                     quality={75}
+                    loading="lazy"
                     className="object-cover"
                   />
                 </Link>

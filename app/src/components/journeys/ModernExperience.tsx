@@ -1,19 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Container from "@/components/Container";
 import CtaZoom from "@/components/CtaZoom";
-import PackageGrid from "@/components/PackageGrid";
-import CardViewSwitcher, { type CardViewMode } from "@/components/ui/CardViewSwitcher";
+import SearchAndFilters from "@/components/SearchAndFilters";
 import type { ResolvedPlace } from "@/data/places";
 import type { PackageViewModel } from "@/types/travel";
-import CoverflowSwiper from "./CoverflowSwiper";
 import "./modern.css";
 
 interface ModernExperienceProps {
   places: ResolvedPlace[];
   /** Catalogue journeys grouped by place name. */
   journeysByPlace: Record<string, PackageViewModel[]>;
+  /** Full package catalogue so Modern uses the same list style as Orbit. */
+  allPackages?: PackageViewModel[];
 }
 
 /**
@@ -28,11 +29,21 @@ interface ModernExperienceProps {
  * transitions to its photograph. The expansion is CSS-driven (flex-grow +
  * grid-template-rows) rather than a carousel, so no extra dependency is needed.
  */
-export default function ModernExperience({ places, journeysByPlace }: ModernExperienceProps) {
+export default function ModernExperience({ places, journeysByPlace, allPackages }: ModernExperienceProps) {
   const [active, setActive] = useState(0);
-  const [viewMode, setViewMode] = useState<CardViewMode>("grid");
+  const heroRef = useRef<HTMLElement>(null);
+  const cardArticleRefs = useRef<(HTMLElement | null)[]>([]);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const railRef = useRef<HTMLDivElement>(null);
+  const expandKeyRef = useRef(0);
+  const expandTimersRef = useRef<number[]>([]);
+  const [expanding, setExpanding] = useState<{
+    key: number;
+    image: string;
+    clipInset: string;
+    expanded: boolean;
+    fading: boolean;
+  } | null>(null);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
   const touchCurrentX = useRef<number | null>(null);
@@ -55,18 +66,78 @@ export default function ModernExperience({ places, journeysByPlace }: ModernExpe
     }
   }, [active]);
 
+  const triggerExpandTransition = useCallback(
+    (nextIndex: number) => {
+      if (typeof window === "undefined") return;
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+      const heroEl = heroRef.current;
+      const cardEl = cardArticleRefs.current[nextIndex];
+      const nextPlace = places[nextIndex];
+      if (!heroEl || !cardEl || !nextPlace) return;
+
+      expandTimersRef.current.forEach((id) => window.clearTimeout(id));
+      expandTimersRef.current = [];
+
+      const heroRect = heroEl.getBoundingClientRect();
+      const cardRect = cardEl.getBoundingClientRect();
+      const key = ++expandKeyRef.current;
+
+      const top = Math.max(0, cardRect.top - heroRect.top);
+      const left = Math.max(0, cardRect.left - heroRect.left);
+      const right = Math.max(0, heroRect.right - cardRect.right);
+      const bottom = Math.max(0, heroRect.bottom - cardRect.bottom);
+
+      setExpanding({
+        key,
+        image: nextPlace.image,
+        clipInset: `inset(${top}px ${right}px ${bottom}px ${left}px round 10px)`,
+        expanded: false,
+        fading: false,
+      });
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setExpanding((prev) => (prev && prev.key === key ? { ...prev, expanded: true } : prev));
+        });
+      });
+
+      const fadeTimer = window.setTimeout(() => {
+        setExpanding((prev) => (prev && prev.key === key ? { ...prev, fading: true } : prev));
+      }, 860);
+      const clearTimer = window.setTimeout(() => {
+        setExpanding((prev) => (prev && prev.key === key ? null : prev));
+      }, 1260);
+      expandTimersRef.current = [fadeTimer, clearTimer];
+    },
+    [places],
+  );
+
+  useEffect(() => {
+    return () => {
+      expandTimersRef.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
   const select = useCallback(
     (index: number) => {
-      setActive((index + places.length) % places.length);
+      const next = (index + places.length) % places.length;
+      if (next !== active) {
+        triggerExpandTransition(next);
+        setActive(next);
+      }
     },
-    [places.length],
+    [active, places.length, triggerExpandTransition],
   );
 
   const move = useCallback(
     (delta: number) => {
-      setActive((index) => (index + delta + places.length) % places.length);
+      const next = (active + delta + places.length) % places.length;
+      if (next !== active) {
+        triggerExpandTransition(next);
+        setActive(next);
+      }
     },
-    [places.length],
+    [active, places.length, triggerExpandTransition],
   );
 
   const onRailTouchStart = useCallback((event: React.TouchEvent) => {
@@ -118,7 +189,7 @@ export default function ModernExperience({ places, journeysByPlace }: ModernExpe
 
   return (
     <>
-      <section className="md-hero" aria-labelledby="md-title">
+      <section ref={heroRef} className="md-hero" aria-labelledby="md-title">
         <div className="md-hero__bg" aria-hidden="true">
           {places.map((place, index) => {
             // Only the active slide and its neighbours need a full-size image.
@@ -133,8 +204,8 @@ export default function ModernExperience({ places, journeysByPlace }: ModernExpe
                 src={place.image}
                 alt=""
                 fill
-                sizes={near ? "100vw" : "16px"}
-                quality={75}
+                sizes={near ? "100vw" : "32px"}
+                quality={85}
                 className="md-hero__bg-img"
                 data-active={index === active}
                 priority={index === 0}
@@ -143,10 +214,29 @@ export default function ModernExperience({ places, journeysByPlace }: ModernExpe
             );
           })}
         </div>
+        {expanding && (
+          <div
+            key={expanding.key}
+            aria-hidden="true"
+            className="md-hero__expand"
+            data-expanded={expanding.expanded}
+            data-fading={expanding.fading}
+            style={
+              expanding.expanded
+                ? undefined
+                : {
+                    clipPath: expanding.clipInset,
+                  }
+            }
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={expanding.image} alt="" className="md-hero__expand-img" />
+          </div>
+        )}
         <div className="md-hero__veil" aria-hidden="true" />
 
         <div className="md-hero__inner">
-          <div className="md-hero__copy">
+          <div key={current.name} className="md-hero__copy">
             <p className="md-eyebrow">
               {current.country} &middot; {current.journeys}{" "}
               {current.journeys === 1 ? "journey" : "journeys"}
@@ -213,6 +303,9 @@ export default function ModernExperience({ places, journeysByPlace }: ModernExpe
                 return (
                   <article
                     key={place.name}
+                    ref={(el) => {
+                      cardArticleRefs.current[index] = el;
+                    }}
                     className="md-card"
                     data-active={isActive}
                   >
@@ -220,7 +313,7 @@ export default function ModernExperience({ places, journeysByPlace }: ModernExpe
                       src={place.image}
                       alt={place.alt}
                       fill
-                      sizes="(min-width: 768px) 22vw, 46vw"
+                      sizes="(min-width: 1024px) 288px, (min-width: 768px) 22vw, 192px"
                       quality={75}
                       className="md-card__img"
                       loading={index < 4 ? "eager" : "lazy"}
@@ -348,32 +441,17 @@ export default function ModernExperience({ places, journeysByPlace }: ModernExpe
 
       <section
         id="modern-catalogue"
-        className="md-catalogue scroll-mt-20"
+        className="section-journeys scroll-mt-20 border-t border-white/10 py-12 md:py-16"
         aria-labelledby="md-catalogue-h"
       >
-        <div className="md-catalogue__head">
-          <p className="md-eyebrow">The journeys</p>
-          <h2 id="md-catalogue-h" className="md-catalogue__title">
-            {current.name} itineraries
+        <Container wide>
+          <h2 id="md-catalogue-h" className="sr-only">
+            Journey catalogue
           </h2>
-          <p className="md-catalogue__count">
-            {currentJourneys.length} from the printed brochure
-          </p>
-        </div>
-
-        <div className="mx-auto mb-6 flex w-full max-w-[96rem] justify-end">
-          <CardViewSwitcher
-            mode={viewMode}
-            onChange={setViewMode}
-            label="Journey card view"
-          />
-        </div>
-
-        {viewMode === "coverflow" ? (
-          <CoverflowSwiper packages={currentJourneys} />
-        ) : (
-          <PackageGrid packages={currentJourneys} />
-        )}
+          <Suspense fallback={<p className="py-20 font-display text-white/70">Loading journeys…</p>}>
+            <SearchAndFilters packages={allPackages ?? currentJourneys} />
+          </Suspense>
+        </Container>
       </section>
 
       <CtaZoom

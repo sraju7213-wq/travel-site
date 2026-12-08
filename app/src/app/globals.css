@@ -859,14 +859,21 @@
    A 220ms lift only — no masking curtain. Content is visible immediately.
    --------------------------------------------------------------------------- */
 @keyframes page-content-settle {
-  from { transform: translateY(6px); }
+  from {
+    opacity: 0.92;
+    transform: translate3d(0, 4px, 0);
+  }
   /* End on `none`: a lingering transform would make this wrapper the
      containing block for fixed overlays like the mobile filter drawer. */
-  to   { transform: none; }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .page-transition-content {
-  animation: page-content-settle 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+  animation: page-content-settle 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1032,4 +1039,52 @@
   .viewer-dialog,
   .animate-photo-enter,
   .animate-viewer-enter { animation: none !important; }
+}
+
+/* Interactive Leaflet RouteMap dark-editorial theme */
+.ks-leaflet-map[data-style="dark"] .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(0.75);
+}
+.ks-leaflet-map .leaflet-popup-content-wrapper {
+  background: rgba(12, 22, 23, 0.94);
+  color: #f5f2eb;
+  border: 1px solid rgba(212, 147, 104, 0.35);
+  border-radius: 10px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.85);
+}
+.ks-leaflet-map .leaflet-popup-tip {
+  background: rgba(12, 22, 23, 0.94);
+  border: 1px solid rgba(212, 147, 104, 0.35);
+}
+.ks-leaflet-map .leaflet-popup-close-button {
+  color: rgba(245, 242, 235, 0.65) !important;
+}
+.ks-leaflet-map .leaflet-popup-close-button:hover {
+  color: #d49368 !important;
+}
+.ks-leaflet-map .leaflet-control-zoom {
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.8) !important;
+}
+.ks-leaflet-map .leaflet-control-zoom a {
+  background: rgba(12, 22, 23, 0.88) !important;
+  color: #f5f2eb !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  backdrop-filter: blur(8px);
+}
+.ks-leaflet-map .leaflet-control-zoom a:hover {
+  background: rgba(212, 147, 104, 0.2) !important;
+  color: #d49368 !important;
+}
+.ks-leaflet-map .leaflet-control-attribution {
+  background: rgba(12, 22, 23, 0.72) !important;
+  color: rgba(245, 242, 235, 0.55) !important;
+  font-size: 9px !important;
+  backdrop-filter: blur(6px);
+}
+.ks-leaflet-map .leaflet-control-attribution a {
+  color: rgba(212, 147, 104, 0.85) !important;
 }

@@ -93,7 +93,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     "--cms-button-border-width": theme.buttons?.borderWidth ?? "1px",
   } as React.CSSProperties;
   return (
-    <html lang="en" className={`${cormorant.variable} ${plusJakarta.variable} ${cinzel.variable} ${geistMono.variable} ${inter.variable} h-full antialiased`} style={style}>
+    <html lang="en" suppressHydrationWarning className={`${cormorant.variable} ${plusJakarta.variable} ${cinzel.variable} ${geistMono.variable} ${inter.variable} h-full antialiased`} style={style}>
+      <head>
+        <link rel="preconnect" href="https://videos.pexels.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://videos.pexels.com" />
+        <link rel="preconnect" href="https://images.pexels.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://images.pexels.com" />
+      </head>
       <body className="min-h-full flex flex-col selection:bg-brass selection:text-white" style={{ backgroundColor: colors.background, color: colors.foreground, fontSize: theme.typography.bodySize ?? undefined, fontFamily: fontFamily(theme.typography.bodyFont, "var(--font-sans)") }}>{children}</body>
     </html>
   );

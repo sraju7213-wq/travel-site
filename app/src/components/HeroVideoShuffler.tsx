@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
-import { HERO_VIDEOS, HeroVideo } from "@/data/heroVideos";
+import { HERO_VIDEOS, HeroVideo, generateShuffledPlaylist } from "@/data/heroVideos";
 
 // Declare optional mobileVideoUrl property on HeroVideo in case it has not yet landed in heroVideos.ts
 declare module "@/data/heroVideos" {
@@ -107,21 +107,9 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [autoplayRefused, setAutoplayRefused] = useState(false);
 
-  // Keep first paint poster-only: the priority JPEG becomes LCP instead of a
-  // multi-megabyte remote video frame. Video elements mount one frame later.
+  // Keep first paint poster-only: video elements mount right after the random
+  // playlist is initialized on client mount, avoiding a double source swap.
   const [videosReady, setVideosReady] = useState(false);
-  useEffect(() => {
-    let timer = 0;
-    const start = () => {
-      timer = window.setTimeout(() => setVideosReady(true), 300);
-    };
-    if (document.readyState === "complete") start();
-    else window.addEventListener("load", start, { once: true });
-    return () => {
-      window.removeEventListener("load", start);
-      window.clearTimeout(timer);
-    };
-  }, []);
 
   // Video element references
   const phoneVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -261,26 +249,42 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
 
   // Initialize diverse non-repeating shuffled playlist on client mount
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      // Keep the first clip (and its server-rendered poster) stable so the
-      // initial LCP image is never replaced by a late client-side candidate.
-      // Everything after it is still shuffled, so rotations stay non-repeating.
-      const first = availableVideos[0];
-      const rest = [...availableVideos.slice(1)].sort(() => Math.random() - 0.5);
-      const shuffled = first ? [first, ...rest] : rest;
+    const rafId = window.requestAnimationFrame(() => {
+      let lastId: string | undefined;
+      try {
+        lastId = window.sessionStorage.getItem("ks_hero_last_video_id") ?? undefined;
+      } catch {
+        // ignore storage errors
+      }
+      const shuffled = generateShuffledPlaylist(availableVideos, lastId);
+      try {
+        if (shuffled[0]?.id) {
+          window.sessionStorage.setItem("ks_hero_last_video_id", shuffled[0].id);
+        }
+      } catch {
+        // ignore storage errors
+      }
       setPlaylist(shuffled);
       playlistRef.current = shuffled;
       setCurrentIndex(0);
       currentIndexRef.current = 0;
       setVideoSrcA(shuffled[0]?.videoUrl || "");
       setVideoSrcB(shuffled.length > 1 ? shuffled[1].videoUrl : shuffled[0]?.videoUrl || "");
-    }, 0);
-    return () => window.clearTimeout(timer);
+      setVideosReady(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [availableVideos]);
 
   const currentVideo = playlist[currentIndex] || availableVideos[0];
   useEffect(() => {
     onVideoChange?.(currentVideo);
+    try {
+      if (currentVideo?.id) {
+        window.sessionStorage.setItem("ks_hero_last_video_id", currentVideo.id);
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, [currentVideo, onVideoChange]);
 
   // Autoplay robustness for phone video (iOS Safari target):
@@ -345,7 +349,7 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
 
   // Autoplay robustness for desktop active layer
   useEffect(() => {
-    if (isPhone || blockVideo) return;
+    if (isPhone || blockVideo || !videosReady) return;
     const activeEl = activeLayer === "A" ? videoRefA.current : videoRefB.current;
     const idleEl = activeLayer === "A" ? videoRefB.current : videoRefA.current;
     if (idleEl && !idleEl.paused) idleEl.pause();
@@ -358,13 +362,32 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
       (activeEl as HTMLVideoElement & { disableRemotePlayback?: boolean }).disableRemotePlayback = true;
     }
 
-    const playPromise = activeEl.play();
-    if (playPromise !== undefined) {
-      playPromise.catch(() => {
-        // Desktop autoplay policy catch
-      });
-    }
-  }, [isPhone, blockVideo, activeLayer, videoSrcA, videoSrcB]);
+    let isCancelled = false;
+    const attemptPlay = () => {
+      if (isCancelled || !activeEl) return;
+      const playPromise = activeEl.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          // Desktop autoplay policy catch
+        });
+      }
+    };
+
+    attemptPlay();
+    const handleCanPlay = () => {
+      if (activeEl.paused) {
+        attemptPlay();
+      }
+    };
+    activeEl.addEventListener("loadeddata", handleCanPlay);
+    activeEl.addEventListener("canplay", handleCanPlay);
+
+    return () => {
+      isCancelled = true;
+      activeEl.removeEventListener("loadeddata", handleCanPlay);
+      activeEl.removeEventListener("canplay", handleCanPlay);
+    };
+  }, [isPhone, blockVideo, videosReady, activeLayer, videoSrcA, videoSrcB]);
 
   // Helper to switch to target index with smooth dual-buffer crossfade on desktop
   // or single-video poster-underlay transition on phone.
@@ -376,10 +399,6 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
     if (clamped === currentIdx) return;
 
     isTransitioningRef.current = true;
-    setCurrentIndex(clamped);
-    currentIndexRef.current = clamped;
-    setIsVideoPlaying(false);
-    isVideoPlayingRef.current = false;
     setAutoplayRefused(false);
     autoplayRefusedRef.current = false;
     bufferingTicksRef.current = 0;
@@ -392,6 +411,8 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
 
     if (blockVideoRef.current) {
       // Reduced motion or data-saver: no video element to wait for, poster rotates immediately
+      setCurrentIndex(clamped);
+      currentIndexRef.current = clamped;
       isTransitioningRef.current = false;
       return;
     }
@@ -399,6 +420,10 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
     if (isPhoneRef.current) {
       // Phone path: exactly ONE video element.
       // Changing currentIndex updates currentVideo and its src.
+      setCurrentIndex(clamped);
+      currentIndexRef.current = clamped;
+      setIsVideoPlaying(false);
+      isVideoPlayingRef.current = false;
       const phoneEl = phoneVideoRef.current;
       if (!phoneEl) {
         isTransitioningRef.current = false;
@@ -444,7 +469,8 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
       return;
     }
 
-    // Desktop path: dual-buffer A/B crossfade on full-size videoUrl
+    // Desktop path: true dual-buffer A/B crossfade — keep current layer playing
+    // until standby layer has buffered and starts rendering frames.
     const nextLayer = activeLayerRef.current === "A" ? "B" : "A";
     const nextSrc = currentList[clamped]?.videoUrl || availableVideos[0]?.videoUrl || "";
 
@@ -454,16 +480,18 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
       setVideoSrcB(nextSrc);
     }
 
-    setActiveLayer(nextLayer);
-    activeLayerRef.current = nextLayer;
-
     const nextVideoEl = nextLayer === "A" ? videoRefA.current : videoRefB.current;
     if (!nextVideoEl) {
+      setCurrentIndex(clamped);
+      currentIndexRef.current = clamped;
+      setActiveLayer(nextLayer);
+      activeLayerRef.current = nextLayer;
       isTransitioningRef.current = false;
       return;
     }
 
     const cleanup = () => {
+      nextVideoEl.removeEventListener("canplay", onCanPlay);
       nextVideoEl.removeEventListener("playing", onPlaying);
       nextVideoEl.removeEventListener("error", onError);
       if (transitionCleanupRef.current === wrappedCleanup) {
@@ -471,7 +499,18 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
       }
     };
 
+    const onCanPlay = () => {
+      const p = nextVideoEl.play();
+      if (p !== undefined) {
+        p.catch(() => {});
+      }
+    };
+
     const onPlaying = () => {
+      setCurrentIndex(clamped);
+      currentIndexRef.current = clamped;
+      setActiveLayer(nextLayer);
+      activeLayerRef.current = nextLayer;
       setIsVideoPlaying(true);
       isVideoPlayingRef.current = true;
       isTransitioningRef.current = false;
@@ -483,8 +522,12 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
       cleanup();
     };
 
+    nextVideoEl.addEventListener("canplay", onCanPlay);
     nextVideoEl.addEventListener("playing", onPlaying);
     nextVideoEl.addEventListener("error", onError);
+
+    // Kick off load on standby layer immediately
+    nextVideoEl.load();
 
     const safetyTimer = window.setTimeout(() => {
       if (isTransitioningRef.current) {
@@ -569,8 +612,8 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
       {/* Direct local WebP: already optimised, so skip the /_next/image hop. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={availableVideos[0]?.posterUrl ?? ""}
-        alt={availableVideos[0]?.title ?? ""}
+        src={currentVideo?.posterUrl ?? availableVideos[0]?.posterUrl ?? ""}
+        alt={currentVideo?.title ?? availableVideos[0]?.title ?? ""}
         fetchPriority="high"
         decoding="async"
         style={{
@@ -595,20 +638,16 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
           disableRemotePlayback
           onPlaying={() => {
             setIsVideoPlaying(true);
             isVideoPlayingRef.current = true;
           }}
-          onWaiting={() => {
-            setIsVideoPlaying(false);
-            isVideoPlayingRef.current = false;
-          }}
           onError={() => {
             handleNext();
           }}
-          className={`absolute inset-0 h-full w-full object-cover filter brightness-[0.76] contrast-[1.08] transition-opacity duration-1000 ease-in-out ${
+          className={`absolute inset-0 h-full w-full object-cover filter brightness-[0.76] contrast-[1.08] transition-opacity duration-700 ease-out ${
             isVideoPlaying && !autoplayRefused
               ? "opacity-100 z-10"
               : "opacity-0 z-0 pointer-events-none"
@@ -625,7 +664,7 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
           playsInline
           muted
           loop
-          preload={activeLayer === "A" ? "metadata" : "none"}
+          preload={activeLayer === "A" ? "auto" : "metadata"}
           disableRemotePlayback
           onPlaying={() => {
             if (activeLayer === "A") {
@@ -633,14 +672,8 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
               isVideoPlayingRef.current = true;
             }
           }}
-          onWaiting={() => {
-            if (activeLayer === "A") {
-              setIsVideoPlaying(false);
-              isVideoPlayingRef.current = false;
-            }
-          }}
-          className={`absolute inset-0 h-full w-full object-cover filter brightness-[0.76] contrast-[1.08] transition-opacity duration-1000 ease-in-out ${
-            activeLayer === "A" ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
+          className={`absolute inset-0 h-full w-full object-cover filter brightness-[0.76] contrast-[1.08] transition-opacity duration-700 ease-out ${
+            activeLayer === "A" && isVideoPlaying ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
           }`}
           onError={() => {
             handleNext();
@@ -657,7 +690,7 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
           playsInline
           muted
           loop
-          preload={activeLayer === "B" ? "metadata" : "none"}
+          preload={activeLayer === "B" ? "auto" : "metadata"}
           disableRemotePlayback
           onPlaying={() => {
             if (activeLayer === "B") {
@@ -665,14 +698,8 @@ export default function HeroVideoShuffler({ onVideoChange, videos }: HeroVideoSh
               isVideoPlayingRef.current = true;
             }
           }}
-          onWaiting={() => {
-            if (activeLayer === "B") {
-              setIsVideoPlaying(false);
-              isVideoPlayingRef.current = false;
-            }
-          }}
-          className={`absolute inset-0 h-full w-full object-cover filter brightness-[0.76] contrast-[1.08] transition-opacity duration-1000 ease-in-out ${
-            activeLayer === "B" ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
+          className={`absolute inset-0 h-full w-full object-cover filter brightness-[0.76] contrast-[1.08] transition-opacity duration-700 ease-out ${
+            activeLayer === "B" && isVideoPlaying ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
           }`}
           onError={() => {
             handleNext();

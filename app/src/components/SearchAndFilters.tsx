@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getAllRegions } from "@/data/catalogue";
-import CoverflowSwiper from "./journeys/CoverflowSwiper";
 import PackageGrid from "./PackageGrid";
-import CardViewSwitcher, { type CardViewMode } from "./ui/CardViewSwitcher";
 import ListboxSelect, { type ListboxOption } from "./ui/ListboxSelect";
 import { ACTIVITY_TAGS, activityLabel, packageHasActivity } from "@/lib/activities";
 import { useBodyOverflowLock } from "@/hooks/useBodyOverflowLock";
@@ -62,7 +60,6 @@ export default function SearchAndFilters({
   const filtersTriggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [viewMode, setViewMode] = useState<CardViewMode>("coverflow");
 
   // The filter drawer is modal on phones, so the page behind must not scroll.
   useBodyOverflowLock(mobileFiltersOpen);
@@ -465,7 +462,7 @@ export default function SearchAndFilters({
         )}
       </div>
 
-      {/* Control Bar: Result Count & Card View Switcher */}
+      {/* Control Bar: Result Count */}
       <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Results indicator */}
         <div className="flex items-center gap-2.5">
@@ -477,8 +474,6 @@ export default function SearchAndFilters({
             Browse journeys
           </span>
         </div>
-
-        <CardViewSwitcher mode={viewMode} onChange={setViewMode} />
       </div>
 
       {/* Main Content Area */}
@@ -504,8 +499,6 @@ export default function SearchAndFilters({
               Reset all filters
             </button>
           </div>
-        ) : viewMode === "coverflow" ? (
-          <CoverflowSwiper packages={sorted} />
         ) : (
           <PackageGrid packages={sorted} />
         )}

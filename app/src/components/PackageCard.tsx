@@ -60,7 +60,7 @@ export default function PackageCard({ pkg, compact = false }: PackageCardProps) 
                   src={cardImage}
                   alt={pkg.title}
                   fill
-                  sizes="(min-width: 1280px) 320px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, (min-width: 640px) 50vw, 112px"
                   quality={75}
                   className="object-cover transition-transform duration-700 ease-out group-hover/card:scale-[1.06]"
                   onError={() => setImageError(true)}
